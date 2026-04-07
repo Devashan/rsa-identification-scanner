@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PDF417 Scanner Demo</title>
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      background: #111;
+      color: #fff;
+    }
+    video {
+      width: 90%;
+      max-width: 500px;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+    pre {
+      text-align: left;
+      background: #222;
+      padding: 10px;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>PDF417 Scanner (SA License)</h1>
+  <video id="video" autoplay></video>
+
+  <h3>Output:</h3>
+  <pre id="output">Waiting for scan...</pre>
+
+  <script type="module">
+    import { BrowserMultiFormatReader, BarcodeFormat } from 'https://cdn.jsdelivr.net/npm/@zxing/browser@latest/+esm';
+
+    const video = document.getElementById('video');
+    const output = document.getElementById('output');
+
+    const codeReader = new BrowserMultiFormatReader();
+
+    const hints = new Map();
+    hints.set(2, [BarcodeFormat.PDF_417, BarcodeFormat.AZTEC, BarcodeFormat.QR_CODE, BarcodeFormat.DATA_MATRIX, BarcodeFormat.MAXICODE, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.CODE_93, BarcodeFormat.ITF, BarcodeFormat.CODABAR, BarcodeFormat.PLESSEY,
+    ]); // FORCE All for now
+
+    async function startScanner() {
+      try {
+        const devices = await BrowserMultiFormatReader.listVideoInputDevices();
+        const selectedDeviceId = devices[0]?.deviceId;
+
+        codeReader.decodeFromVideoDevice(selectedDeviceId, video, (result, err) => {
+          if (result) {
+            console.log(result);
+
+            // RAW BYTES (IMPORTANT)
+            const rawBytes = result.getRawBytes();
+
+            // Convert to base64 (matches your existing pipeline)
+            const base64 = btoa(
+              String.fromCharCode(...rawBytes)
+            );
+
+            output.textContent = `
+✅ SCANNED
+
+Base64:
+${base64}
+
+Bytes Length: ${rawBytes.length}
+            `;
+
+            // Stop after first successful scan
+            codeReader.reset();
+          }
+
+          if (err && !(err.name === 'NotFoundException')) {
+            console.error(err);
+          }
+        });
+
+      } catch (e) {
+        output.textContent = "Camera error: " + e;
+      }
+    }
+
+    startScanner();
+  </script>
+
+</body>
+</html>
